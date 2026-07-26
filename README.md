@@ -1,5 +1,7 @@
 # agent-bell
 
+![agent-bell status output showing hook wiring across two Claude config directories](docs/preview.svg)
+
 Two quiet sounds for [Claude Code](https://claude.com/claude-code): one when the agent
 **needs you**, one when it's **done**. One command to mute.
 

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-label="agent-bell — Two quiet sounds: one when the agent needs you, one when it's done.">
+<rect width="1280" height="640" fill="#010409"/>
+<text x="64" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="42" font-weight="700" fill="#e6edf3">agent-bell</text>
+<text x="64" y="130" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" fill="#8b949e">Two quiet sounds: one when the agent needs you, one when it's done.</text>
+<rect x="64" y="176" width="1152" height="340" rx="14" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+<path d="M64 190 a14 14 0 0 1 14 -14 h1124 a14 14 0 0 1 14 14 v26 h-1152 z" fill="#161b22"/>
+<circle cx="88" cy="196" r="6" fill="#ff5f57"/>
+<circle cx="108" cy="196" r="6" fill="#febc2e"/>
+<circle cx="128" cy="196" r="6" fill="#28c840"/>
+<text x="90" y="254" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="19" fill="#3fb950" xml:space="preserve">$ agent-bell status ~/.claude ~/.claude-alt</text>
+<text x="90" y="302" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="19" fill="#e6edf3" xml:space="preserve">agent-bell: ON    (turn off: agent-bell off)</text>
+<text x="90" y="334" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="19" fill="#8b949e" xml:space="preserve">  hook script : ~/bin/agent-bell-hook (executable)</text>
+<text x="90" y="366" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="19" fill="#8b949e" xml:space="preserve">  sounds      : Notification → Ping.aiff   Stop → Glass.aiff</text>
+<text x="90" y="398" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="19" fill="#e6edf3" xml:space="preserve">  ~/.claude/settings.json          Notification=yes  Stop=yes</text>
+<text x="90" y="430" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="19" fill="#d29922" xml:space="preserve">  ~/.claude-alt/settings.json      Notification=yes  Stop=NO</text>
+<text x="90" y="478" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="19" fill="#bc8cff" xml:space="preserve">Half-installed wiring is invisible. This is why status exists.</text>
+<text x="64" y="598" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" fill="#8b949e">One command to mute. Backs up your settings. Idempotent. MIT licensed.</text>
+</svg>
