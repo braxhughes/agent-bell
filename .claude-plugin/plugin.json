@@ -1,0 +1,13 @@
+{
+  "name": "agent-bell",
+  "description": "Two quiet sounds for Claude Code: one when the agent needs you, one when it's done. One command to mute.",
+  "version": "0.2.0",
+  "author": {
+    "name": "Braxton Hughes",
+    "email": "Braxtonaodha@proton.me"
+  },
+  "homepage": "https://github.com/braxhughes/agent-bell",
+  "repository": "https://github.com/braxhughes/agent-bell",
+  "license": "MIT",
+  "keywords": ["sound", "notification", "hooks", "bell"]
+}

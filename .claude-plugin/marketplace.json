@@ -1,0 +1,15 @@
+{
+  "name": "braxhughes",
+  "description": "Small, careful tools for running coding agents: sound cues, honest status, earned autonomy.",
+  "owner": {
+    "name": "Braxton Hughes",
+    "url": "https://github.com/braxhughes"
+  },
+  "plugins": [
+    {
+      "name": "agent-bell",
+      "source": "./",
+      "description": "Two quiet sounds for Claude Code: one when the agent needs you, one when it's done. One command to mute."
+    }
+  ]
+}
