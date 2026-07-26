@@ -1,0 +1,162 @@
+#!/bin/zsh
+# agent-bell — sound cues for coding agents, with one command to mute.
+#
+#   agent-bell install [config-dir ...]   wire the hooks into settings.json
+#   agent-bell on                         remove the off-flag; sounds play again
+#   agent-bell off                        create the off-flag; the hook exits silently
+#   agent-bell status                     report state, wiring, and both sounds
+#   agent-bell test                       play both sounds so you can hear them
+#   agent-bell uninstall [config-dir ...] remove the hooks again
+#
+# The hook script is agent-bell-hook, expected next to this file or on PATH.
+#
+# MIT licensed.
+
+emulate -L zsh
+
+local FLAG="${AGENT_BELL_FLAG:-$HOME/.agent-bell-off}"
+local SELF_DIR="${0:A:h}"
+local HOOK
+if [[ -x "$SELF_DIR/agent-bell-hook" ]]; then
+  HOOK="$SELF_DIR/agent-bell-hook"
+else
+  HOOK="${commands[agent-bell-hook]:-$HOME/bin/agent-bell-hook}"
+fi
+
+local NEEDS_YOU="${AGENT_BELL_NEEDS_YOU:-/System/Library/Sounds/Ping.aiff}"
+local DONE_SND="${AGENT_BELL_DONE:-/System/Library/Sounds/Glass.aiff}"
+local VOL="${AGENT_BELL_VOLUME:-0.4}"
+
+local PY="${commands[python3]:-/usr/bin/python3}"
+
+# Config dirs to operate on. Pass your own to cover multiple accounts:
+#   agent-bell install ~/.claude ~/.claude-alt
+local -a CONFIG_DIRS
+if (( $# > 1 )); then
+  CONFIG_DIRS=("${@:2}")
+else
+  CONFIG_DIRS=("${CLAUDE_CONFIG_DIR:-$HOME/.claude}")
+fi
+
+_play() {
+  [[ -r "$1" ]] || return 0
+  if [[ -x /usr/bin/afplay ]]; then /usr/bin/afplay -v "$VOL" "$1" 2>/dev/null
+  elif (( $+commands[paplay] )); then paplay "$1" 2>/dev/null
+  elif (( $+commands[aplay] )); then aplay -q "$1" 2>/dev/null
+  fi
+}
+
+case "${1:-status}" in
+
+  install|uninstall)
+    local mode="$1"
+    for dir in "${CONFIG_DIRS[@]}"; do
+      "$PY" - "$dir/settings.json" "$HOOK" "$mode" <<'PY'
+import json, os, sys
+path, hook, mode = sys.argv[1], sys.argv[2], sys.argv[3]
+os.makedirs(os.path.dirname(path), exist_ok=True)
+try:
+    cfg = json.load(open(path))
+except Exception:
+    cfg = {}
+hooks = cfg.setdefault("hooks", {})
+changed = False
+for event, arg in (("Notification", "needs-you"), ("Stop", "done")):
+    entries = hooks.setdefault(event, [])
+    # Drop any existing agent-bell wiring first — install is idempotent.
+    for entry in list(entries):
+        inner = entry.get("hooks") or []
+        kept = [h for h in inner if "agent-bell-hook" not in (h.get("command") or "")]
+        if len(kept) != len(inner):
+            changed = True
+            if kept:
+                entry["hooks"] = kept
+            else:
+                entries.remove(entry)
+    if mode == "install":
+        entries.append({"hooks": [{"type": "command",
+                                   "command": '"%s" %s' % (hook, arg)}]})
+        changed = True
+    if not entries:
+        hooks.pop(event, None)
+if not hooks:
+    cfg.pop("hooks", None)
+if changed:
+    # Back up before writing to someone else's config.
+    if os.path.exists(path):
+        import shutil, time
+        shutil.copy2(path, path + ".agent-bell-bak")
+    with open(path, "w") as f:
+        json.dump(cfg, f, indent=2)
+        f.write("\n")
+print("  %-40s %s" % (path, "wired" if mode == "install" else "removed"))
+PY
+    done
+    print "agent-bell: $mode complete. Start a new session to pick it up."
+    ;;
+
+  on)
+    if [[ -e "$FLAG" ]]; then
+      rm -f "$FLAG" && print "agent-bell: ON  — sounds enabled"
+    else
+      print "agent-bell: ON  — already enabled"
+    fi
+    ;;
+
+  off)
+    : > "$FLAG" && print "agent-bell: OFF — sounds muted (flag: $FLAG)"
+    ;;
+
+  test)
+    print "agent-bell: playing 'needs you' ..."
+    _play "$NEEDS_YOU"
+    sleep 1
+    print "agent-bell: playing 'finished' ..."
+    _play "$DONE_SND"
+    print "agent-bell: done. (test bypasses the off-flag on purpose.)"
+    ;;
+
+  status)
+    if [[ -e "$FLAG" ]]; then
+      print "agent-bell: OFF — muted by $FLAG   (turn on: agent-bell on)"
+    else
+      print "agent-bell: ON    (turn off: agent-bell off)"
+    fi
+
+    if [[ -x "$HOOK" ]]; then
+      print "  hook script : $HOOK (executable)"
+    else
+      print "  hook script : MISSING or not executable — $HOOK"
+    fi
+
+    print "  sounds      : Notification → ${NEEDS_YOU:t}   Stop → ${DONE_SND:t}   (volume $VOL)"
+
+    # Report the wiring per config dir, so a half-installed state is visible.
+    for dir in "${CONFIG_DIRS[@]}"; do
+      "$PY" - "$dir/settings.json" <<'PY'
+import json, signal, sys
+try:  # `agent-bell status | head` should not raise BrokenPipeError at us
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+except (AttributeError, ValueError):
+    pass
+path = sys.argv[1]
+try:
+    hooks = json.load(open(path)).get("hooks", {})
+except Exception as e:
+    print("  %-40s unreadable (%s)" % (path, e)); raise SystemExit
+wired = []
+for event in ("Notification", "Stop"):
+    entries = hooks.get(event) or []
+    hit = any("agent-bell-hook" in (h.get("command") or "")
+              for entry in entries for h in (entry.get("hooks") or []))
+    wired.append("%s=%s" % (event, "yes" if hit else "NO"))
+print("  %-40s %s" % (path, "  ".join(wired)))
+PY
+    done
+    ;;
+
+  *)
+    print "usage: agent-bell install|uninstall|on|off|status|test  [config-dir ...]"
+    return 1
+    ;;
+esac

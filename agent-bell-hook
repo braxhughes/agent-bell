@@ -1,0 +1,51 @@
+#!/bin/zsh
+# agent-bell-hook — plays a short sound when a coding agent needs you or finishes.
+#
+# Wired into the "hooks" key of your Claude Code settings.json:
+#   Notification → needs-you   (a rising tone: come back)
+#   Stop         → done        (a settled tone: it finished)
+#
+# Usage: agent-bell-hook <needs-you|done>
+#
+# It exits 0 SILENTLY in every failure and opt-out path. A hook that can break a
+# session is worse than no hook, so nothing here is allowed to fail loudly.
+#
+# MIT licensed.
+
+emulate -L zsh
+
+# --- opt-out: the master off switch -------------------------------------------
+# `agent-bell off` creates this file. Nothing plays while it exists.
+[[ -e "${AGENT_BELL_FLAG:-$HOME/.agent-bell-off}" ]] && exit 0
+
+# --- pick the sound ------------------------------------------------------------
+# Deliberately quiet and distinct: a rising "Ping" asks for you, a settled "Glass"
+# reports done. Volume 0.4 so it reads as a cue, not an alarm.
+local needs_you="${AGENT_BELL_NEEDS_YOU:-/System/Library/Sounds/Ping.aiff}"
+local done_snd="${AGENT_BELL_DONE:-/System/Library/Sounds/Glass.aiff}"
+local vol="${AGENT_BELL_VOLUME:-0.4}"
+
+local sound
+case "${1:-}" in
+  needs-you) sound="$needs_you" ;;
+  done)      sound="$done_snd"  ;;
+  *)         exit 0 ;;
+esac
+
+[[ -r "$sound" ]] || exit 0
+
+local player
+if [[ -x /usr/bin/afplay ]]; then
+  player=(/usr/bin/afplay -v "$vol")            # macOS
+elif (( $+commands[paplay] )); then
+  player=(paplay)                                # Linux / PulseAudio
+elif (( $+commands[aplay] )); then
+  player=(aplay -q)                              # Linux / ALSA
+else
+  exit 0
+fi
+
+# Detach so the hook never adds latency to the session, and swallow all output.
+( "${player[@]}" "$sound" >/dev/null 2>&1 & ) >/dev/null 2>&1
+
+exit 0
