@@ -29,8 +29,19 @@ assert_status() {
   else nope "$3"; print "       expected exit $2, got $1"; fi
 }
 
+# Remove the sandbox from the previous test.
+#
+# Guarded on purpose: this only ever removes a path mktemp handed us, and never
+# an empty or unexpected value. An unguarded `rm -rf $VAR` in a test helper is
+# how a suite eats someone's home directory.
+sandbox_cleanup() {
+  [[ -n "$SB" && -d "$SB" && "$SB" == */tmp.* ]] && rm -rf "$SB"
+  SB=""
+}
+
 # A throwaway HOME per test, so nothing here can touch the real config.
 sandbox() {
+  sandbox_cleanup
   SB="$(mktemp -d)"
   export HOME="$SB"
   export AGENT_BELL_FLAG="$SB/.agent-bell-off"

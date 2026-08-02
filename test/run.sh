@@ -8,6 +8,10 @@
 emulate -L zsh
 source "${0:A:h}/lib.zsh"
 
+# Each sandbox is a temp directory. Without this the suite leaked one per test —
+# about 35 per run, which only shows up when you run it a thousand times.
+trap 'sandbox_cleanup' EXIT INT TERM
+
 BELL="$REPO/bin/agent-bell"
 HOOK="$REPO/bin/agent-bell-hook"
 
