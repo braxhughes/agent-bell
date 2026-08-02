@@ -46,7 +46,8 @@ version of that idea.
 1. Foundation Card 4 and Discovery Card 2 remain **PENDING** in
    `~/Projects/agent-os/AUTONOMY_LEDGER.md`. Evidence is written; grading needs `/inspect`
    from a different session — the builder does not grade its own work.
-2. Tag `v0.3.0` and cut the GitHub release **after** the PR merges.
+2. ~~Tag `v0.3.0` and cut the GitHub release **after** the PR merges.~~ **Done 2026-08-02** —
+   `v0.3.0` and `v0.3.1` are both tagged and released.
 
 **Post-merge (same session)**
 
@@ -58,3 +59,47 @@ only running it repeatedly surfaced this.
 
 **Next concrete step:** run `/inspect` from `build2` against the two pending ledger cards,
 using `docs/evidence/2026-08-01-v0.3.0-evidence.txt`.
+
+---
+
+## 2026-08-02 — v0.3.1 and the overnight soak (Opus 5, acct1, Claude Code)
+
+Three small PRs and one long test run. Nothing new shipped to users except the install docs.
+
+**What shipped**
+
+| PR | Change |
+|---|---|
+| [#4](https://github.com/braxhughes/agent-bell/pull/4) (`edfca9e`) | Manual install instructions broke in v0.3.0 — fixed |
+| [#5](https://github.com/braxhughes/agent-bell/pull/5) (`88990c4`) | `v0.3.1`, tagged and released on GitHub |
+| [#6](https://github.com/braxhughes/agent-bell/pull/6) (`33e8f71`) | Test suite stopped leaking a temp directory per sandbox |
+
+**The install bug (#4).** v0.3.0 moved shared logic into `lib/`, but the README still said to
+copy `bin/agent-bell` and `bin/agent-bell-hook` and nothing else. Anyone following it got a CLI
+that would not start. The behaviour was already right — the bare copy fails loudly and names the
+missing file, and the hook still rings its defaults — so this was a docs fix: symlink from the
+checkout, which makes `git pull` the upgrade path too. **The real gap:** the tests only ever
+exercised the checkout, never the *installed* shape. Five tests now cover it. Suite is at 97.
+
+**The temp-dir leak (#6).** Every `sandbox()` call made a `mktemp` directory and never removed
+it — about 35 per run. Invisible at one run. At a thousand it is ~7 directories a second and
+roughly 46,000 left behind by morning. `sandbox()` now clears the previous one, an `EXIT` trap
+catches the last, and the cleanup is guarded so it can only ever remove a path `mktemp` made.
+
+**The soak.** 1500 runs of `zsh test/run.sh` on `f297902`, 03:38–06:33 PDT, log at
+`~/agent-bell-soak.log`.
+
+```
+RESULT : 1500 runs, 0 with failures, 0 temp dirs leaked
+```
+
+This is the confirmation the PR #2 flaky-player fix actually holds. The old defect reproduced at
+about 1 run in 20, which would have surfaced ~75 failures across 1500 runs. Zero is the answer
+worth having. Same run confirms the sandbox cleanup: 0 directories left behind.
+
+**Pattern worth keeping:** both defects this session were invisible at n=1 and obvious at n=1000.
+Green CI proves the suite passes once. Only volume proves it passes.
+
+**Next concrete step:** nothing is blocking. The open question is the **menu bar app go/no-go on
+2026-08-15** — decided by whether `agent-bell report` sees repeat use between now and then. Two
+weeks of real ring data, then answer it honestly either way.
