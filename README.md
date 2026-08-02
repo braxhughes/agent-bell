@@ -77,6 +77,10 @@ agent-bell status  ~/.claude ~/.claude-alt
 | `agent-bell off` | Muted — creates `~/.agent-bell-off`; the hook sees it and exits |
 | `agent-bell status` | State, hook path, both sounds, and **whether the wiring is actually there** in each config dir |
 | `agent-bell test` | Play both sounds (ignores the mute, on purpose) |
+| `agent-bell sounds` | List and preview every sound your Mac ships with |
+| `agent-bell set done Hero` | Pick a sound. `--project peat` scopes it to one repo |
+| `agent-bell log` | Every time the bell has rung, and where |
+| `agent-bell report` | An HTML summary of that log |
 | `agent-bell uninstall` | Remove the hooks again |
 
 `status` is the one worth knowing about. Half-installed hook wiring is invisible — you just
@@ -91,17 +95,73 @@ agent-bell: ON    (turn off: agent-bell off)
   /Users/you/.claude-alt/settings.json      Notification=yes  Stop=NO
 ```
 
+## Where is it actually installed?
+
+**Not per app — per config directory.** This trips everyone up, so it's worth being plain
+about.
+
+Cursor, VS Code, the desktop app, and your terminal all run the same `claude` binary, and they
+all read the same `~/.claude/settings.json`. agent-bell wires that file. So the moment it's
+installed, it rings in **every** one of those places, and there is nothing to set up in any of
+them individually.
+
+If you run two accounts with separate config directories, that's the one case where you do
+need to say so:
+
+```sh
+agent-bell install ~/.claude ~/.claude-alt
+agent-bell status  ~/.claude ~/.claude-alt
+```
+
 ## Configure
 
-| Variable | Default |
-|---|---|
-| `AGENT_BELL_NEEDS_YOU` | `/System/Library/Sounds/Ping.aiff` |
-| `AGENT_BELL_DONE` | `/System/Library/Sounds/Glass.aiff` |
-| `AGENT_BELL_VOLUME` | `0.4` |
-| `AGENT_BELL_FLAG` | `~/.agent-bell-off` |
+Settings live in `~/.agent-bell.conf`. Change them by hand, or just ask Claude — in plugin
+mode `agent-bell` is on its PATH, so *"make the done sound Hero in this repo"* works.
 
-macOS ships a good set in `/System/Library/Sounds` — `Ping`, `Glass`, `Tink`, `Morse`,
-`Submarine`. Any file your player can read works.
+```
+needs_you = Ping
+done      = Glass
+volume    = 0.4
+log       = on
+
+# A different bell per repo, so you know which one finished
+project.peat.done           = Hero
+project.agent-bell-oss.done = Submarine
+
+# Stay quiet where another tool already rings its own notification
+silence_when_env = CMUX_SURFACE_ID
+```
+
+A bare name like `Hero` means `/System/Library/Sounds/Hero.aiff`. An absolute path means your
+own file. Run `agent-bell sounds` to hear every option, then `agent-bell set done Hero` to
+pick one.
+
+The config file is **parsed, never sourced** — values are data, so nothing in it can execute.
+
+**On env vars:** `AGENT_BELL_NEEDS_YOU`, `AGENT_BELL_DONE`, `AGENT_BELL_VOLUME` and
+`AGENT_BELL_FLAG` still work and still take priority, which is handy in scripts. But they
+**don't reach the hook in the desktop app or Cursor** — a hook inherits the environment of
+whatever launched `claude`, not your shell profile. That's measured, not guessed, and it's why
+the config file exists. Use the file.
+
+## The ring log
+
+Every ring appends one line to `~/.agent-bell.log`: timestamp, event, project, path.
+
+```
+2026-08-01T19:22:03Z	done	agent-bell-oss	/Users/you/Projects/agent-bell-oss
+```
+
+**It's on by default and it never leaves your machine.** It exists so `agent-bell status` can
+tell you the bell is genuinely firing rather than half-wired, and so you can see where your
+agent time actually goes.
+
+| Command | What it does |
+|---|---|
+| `agent-bell log` | Rings in the last 24h. `--since 7d`, `--repo peat` |
+| `agent-bell report` | Opens an HTML summary — by project, day, event, hour |
+| `agent-bell log off` | Stop logging |
+| `agent-bell log clear` | Empty it |
 
 ## Design notes
 
@@ -118,10 +178,11 @@ nowhere at all: the hooks live inside the plugin.)
 
 ## Requirements
 
-- **macOS**: `afplay` (built in). Nothing to install.
-- **Linux**: `paplay` (PulseAudio) or `aplay` (ALSA), plus sound files of your own — point
-  `AGENT_BELL_NEEDS_YOU` / `AGENT_BELL_DONE` at them.
-- `zsh` and `python3`, both of which macOS ships.
+**macOS only.** `afplay`, `zsh`, and `python3` — all three ship with the system, so there is
+nothing to install.
+
+Elsewhere the hook finds no audio player and exits silently, so it does no harm on Linux; it
+just doesn't ring, and it isn't tested there.
 
 ## License
 
