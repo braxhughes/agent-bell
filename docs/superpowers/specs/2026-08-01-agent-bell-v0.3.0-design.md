@@ -117,8 +117,11 @@ payload. Resolution order once known:
 1. the cwd field from the hook's stdin JSON, parsed with python3
 2. `$PWD`, as fallback
 
-**Fast path:** if the config contains no `project.` keys and logging is off, the hook must not
-spawn python3 at all. Cost is only paid by users who asked for the feature.
+**Superseded during implementation:** the hook extracts `cwd` with plain zsh parameter
+expansion and spawns **no** subprocess except the audio player — no python3, no `jq`. The
+field name was confirmed against the schema in the shipped `claude` binary
+(`session_id`, `transcript_path`, `cwd`). This removes the need for the conditional fast path
+originally specified here: there is no cost to avoid.
 
 ### 4.5 silence_when_env
 

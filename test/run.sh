@@ -111,4 +111,76 @@ assert_eq "$(ab_sound done peat)" "/System/Library/Sounds/Hero.aiff" "a project 
 assert_eq "$(ab_sound done other)" "/System/Library/Sounds/Glass.aiff" "other projects use the global sound"
 assert_eq "$(ab_sound done)" "/System/Library/Sounds/Glass.aiff" "no project means the global sound"
 
+print "hook"
+
+sandbox; fake_player
+out=$("$HOOK" done 2>&1 </dev/null); st=$?
+assert_status "$st" "0" "hook exits 0"
+assert_empty "$out" "hook prints nothing"
+assert_contains "$(played)" "Glass.aiff" "hook plays the default done sound"
+
+sandbox; fake_player
+out=$("$HOOK" needs-you 2>&1 </dev/null); st=$?
+assert_status "$st" "0" "needs-you exits 0"
+assert_contains "$(played)" "Ping.aiff" "hook plays the default needs-you sound"
+
+sandbox; fake_player
+: > "$AGENT_BELL_FLAG"
+out=$("$HOOK" done 2>&1 </dev/null); st=$?
+assert_status "$st" "0" "a muted hook exits 0"
+assert_empty "$out" "a muted hook prints nothing"
+assert_empty "$(played)" "a muted hook plays nothing"
+
+sandbox; fake_player
+out=$("$HOOK" bogus-argument 2>&1 </dev/null); st=$?
+assert_status "$st" "0" "an unknown argument exits 0"
+assert_empty "$out" "an unknown argument prints nothing"
+assert_empty "$(played)" "an unknown argument plays nothing"
+
+sandbox; fake_player
+print 'done = /nonexistent/sound.aiff' > "$AGENT_BELL_CONF"
+out=$("$HOOK" done 2>&1 </dev/null); st=$?
+assert_status "$st" "0" "an unreadable sound exits 0"
+assert_empty "$out" "an unreadable sound prints nothing"
+assert_empty "$(played)" "an unreadable sound plays nothing"
+
+sandbox; fake_player
+export AGENT_BELL_PLAYER=/nonexistent/player
+out=$("$HOOK" done 2>&1 </dev/null); st=$?
+assert_status "$st" "0" "a missing player exits 0"
+assert_empty "$out" "a missing player prints nothing"
+
+sandbox; fake_player
+print 'silence_when_env = MY_WRAPPER,OTHER' > "$AGENT_BELL_CONF"
+MY_WRAPPER=1 "$HOOK" done </dev/null; st=$?
+assert_status "$st" "0" "silence_when_env exits 0"
+assert_empty "$(played)" "silence_when_env suppresses the sound"
+
+sandbox; fake_player
+print 'silence_when_env = MY_WRAPPER' > "$AGENT_BELL_CONF"
+"$HOOK" done </dev/null
+assert_contains "$(played)" "Glass.aiff" "silence_when_env unset still rings"
+
+sandbox; fake_player
+print 'done = Hero' > "$AGENT_BELL_CONF"
+"$HOOK" done </dev/null
+assert_contains "$(played)" "Hero.aiff" "the hook honours the config file"
+
+sandbox; fake_player
+AGENT_BELL_LIB=/nonexistent/lib.zsh "$HOOK" done </dev/null; st=$?
+assert_status "$st" "0" "a missing lib still exits 0"
+assert_contains "$(played)" "Glass.aiff" "a missing lib falls back to the default sound"
+
+sandbox; fake_player
+mkdir -p "$SB/peat"
+print 'project.peat.done = Hero' > "$AGENT_BELL_CONF"
+print -r -- "{\"session_id\":\"x\",\"cwd\":\"$SB/peat\",\"hook_event_name\":\"Stop\"}" | "$HOOK" done
+assert_contains "$(played)" "Hero.aiff" "the hook reads cwd from stdin and picks the project sound"
+
+sandbox; fake_player
+mkdir -p "$SB/elsewhere"
+print 'project.peat.done = Hero' > "$AGENT_BELL_CONF"
+print -r -- "{\"cwd\":\"$SB/elsewhere\"}" | "$HOOK" done
+assert_contains "$(played)" "Glass.aiff" "a different project falls back to the global sound"
+
 summary

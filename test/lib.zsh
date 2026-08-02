@@ -51,6 +51,17 @@ print(sum(1 for e in h.get('Notification', []) + h.get('Stop', [])
           if 'agent-bell-hook' in x.get('command', '')))" "$1"
 }
 
+# A PATH-independent stand-in for afplay that records what it was asked to play.
+fake_player() {
+  mkdir -p "$SB/fakebin"
+  print '#!/bin/zsh\nprint -r -- "$@" >> '"$SB"'/played.txt' > "$SB/fakebin/afplay"
+  chmod +x "$SB/fakebin/afplay"
+  export AGENT_BELL_PLAYER="$SB/fakebin/afplay"
+}
+
+# The hook detaches its player, so give it a moment before reading the record.
+played() { sleep 0.3; cat "$SB/played.txt" 2>/dev/null }
+
 summary() {
   print ""
   print "  $PASS passed, $FAIL failed"
