@@ -254,6 +254,40 @@ for event in ("Notification", "Stop"):
 print("  %-40s %s" % (path, "  ".join(wired)))
 PY
     done
+
+    # The log, and what it says about the last day. A bell you cannot hear
+    # firing and a bell that is not wired look identical without this.
+    if [[ -r "$LOGF" ]]; then
+      print "  log         : $LOGF  ($(ab_get log on), $(wc -l < $LOGF | tr -d ' ') lines)"
+      local cutoff="$(date -u -r $(( $(date +%s) - 86400 )) +%Y-%m-%dT%H:%M:%SZ)"
+      local -A counts
+      local ts ev pr pa total=0
+      while IFS=$'\t' read -r ts ev pr pa; do
+        [[ "$ts" < "$cutoff" ]] && continue
+        counts[$pr]=$(( ${counts[$pr]:-0} + 1 ))
+        total=$(( total + 1 ))
+      done < "$LOGF"
+      print "  last 24h    : $total rings"
+      local k
+      for k in ${(k)counts}; do printf '      %-20s %d\n' "$k" "${counts[$k]}"; done
+    else
+      print "  log         : $LOGF  ($(ab_get log on), nothing logged yet)"
+    fi
+
+    # Plugin and manual wiring at the same time means two rings per event.
+    # Invisible until you notice the double sound and doubt your own ears.
+    local pf="$HOME/.claude/plugins/installed_plugins.json"
+    if [[ -r "$pf" ]] && grep -q '"agent-bell@' "$pf" 2>/dev/null; then
+      local manual=0 d
+      for d in "${CONFIG_DIRS[@]}"; do
+        grep -q 'agent-bell-hook' "$d/settings.json" 2>/dev/null && manual=1
+      done
+      if (( manual )); then
+        print ""
+        print "  WARNING: the plugin and manual hooks are both active — every event rings twice."
+        print "           Run \`agent-bell uninstall\` to keep only the plugin."
+      fi
+    fi
     ;;
 
   *)

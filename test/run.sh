@@ -278,4 +278,42 @@ fi
 "$BELL" log clear >/dev/null
 assert_eq "$(wc -c < $AGENT_BELL_LOG | tr -d ' ')" "0" "log clear empties the file"
 
+print "status"
+
+sandbox
+printf '%s\tdone\tpeat\t/x/peat\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$AGENT_BELL_LOG"
+printf '%s\tdone\tpeat\t/x/peat\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$AGENT_BELL_LOG"
+out=$("$BELL" status "$SB/.claude")
+assert_contains "$out" "last 24h" "status shows the rings section"
+assert_contains "$out" "peat" "status names the project"
+assert_contains "$out" "2 rings" "status counts the rings"
+
+sandbox
+print '{"model":"opus"}' > "$SB/.claude/settings.json"
+out=$("$BELL" status "$SB/.claude")
+assert_contains "$out" "Notification=NO" "status reports unwired events"
+
+sandbox
+out=$("$BELL" status "$SB/.claude")
+assert_contains "$out" "unreadable" "status reports a missing settings file"
+
+sandbox
+mkdir -p "$SB/.claude/plugins"
+print '{"version":2,"plugins":{"agent-bell@braxhughes":[{"scope":"user"}]}}' \
+  > "$SB/.claude/plugins/installed_plugins.json"
+"$BELL" install "$SB/.claude" >/dev/null
+out=$("$BELL" status "$SB/.claude")
+assert_contains "$out" "rings twice" "status warns when plugin and manual are both active"
+
+sandbox
+mkdir -p "$SB/.claude/plugins"
+print '{"version":2,"plugins":{}}' > "$SB/.claude/plugins/installed_plugins.json"
+"$BELL" install "$SB/.claude" >/dev/null
+out=$("$BELL" status "$SB/.claude")
+if [[ "$out" == *"rings twice"* ]]; then
+  nope "no warning without the plugin"
+else
+  ok "no warning without the plugin"
+fi
+
 summary
