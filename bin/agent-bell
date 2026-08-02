@@ -57,8 +57,16 @@ path, hook, mode = sys.argv[1], sys.argv[2], sys.argv[3]
 os.makedirs(os.path.dirname(path), exist_ok=True)
 try:
     cfg = json.load(open(path))
-except Exception:
-    cfg = {}
+except FileNotFoundError:
+    cfg = {}                      # first install — nothing to preserve
+except Exception as e:
+    # A syntax error here used to mean the file was replaced with one holding
+    # only agent-bell's hooks. Refuse instead: this tool touches one key, and
+    # it cannot know what it would be discarding.
+    sys.stderr.write(
+        "agent-bell: %s could not be parsed as JSON (%s).\n"
+        "            Refusing to touch it — fix the file and re-run.\n" % (path, e))
+    raise SystemExit(1)
 hooks = cfg.setdefault("hooks", {})
 changed = False
 for event, arg in (("Notification", "needs-you"), ("Stop", "done")):
@@ -91,6 +99,10 @@ if changed:
         f.write("\n")
 print("  %-40s %s" % (path, "wired" if mode == "install" else "removed"))
 PY
+      if (( $? != 0 )); then
+        print -u2 "agent-bell: $mode aborted — nothing was changed."
+        return 1
+      fi
     done
     print "agent-bell: $mode complete. Start a new session to pick it up."
     ;;

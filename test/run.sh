@@ -48,4 +48,23 @@ else
   nope "backup created"
 fi
 
+print "malformed settings"
+
+sandbox
+print '{"model": "opus", BROKEN' > "$SB/.claude/settings.json"
+before=$(shasum "$SB/.claude/settings.json" | cut -d' ' -f1)
+err=$("$BELL" install "$SB/.claude" 2>&1); st=$?
+after=$(shasum "$SB/.claude/settings.json" | cut -d' ' -f1)
+assert_status "$st" "1" "malformed settings.json exits non-zero"
+assert_eq "$before" "$after" "malformed settings.json is left byte-identical"
+assert_contains "$err" "could not be parsed" "the error names the problem"
+
+sandbox
+"$BELL" install "$SB/.claude" >/dev/null
+if [[ -f "$SB/.claude/settings.json" ]]; then
+  ok "a missing settings.json is created"
+else
+  nope "a missing settings.json is created"
+fi
+
 summary
