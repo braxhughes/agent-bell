@@ -129,20 +129,20 @@ sandbox; fake_player
 out=$("$HOOK" done 2>&1 </dev/null); st=$?
 assert_status "$st" "0" "a muted hook exits 0"
 assert_empty "$out" "a muted hook prints nothing"
-assert_empty "$(played)" "a muted hook plays nothing"
+assert_empty "$(played_nothing)" "a muted hook plays nothing"
 
 sandbox; fake_player
 out=$("$HOOK" bogus-argument 2>&1 </dev/null); st=$?
 assert_status "$st" "0" "an unknown argument exits 0"
 assert_empty "$out" "an unknown argument prints nothing"
-assert_empty "$(played)" "an unknown argument plays nothing"
+assert_empty "$(played_nothing)" "an unknown argument plays nothing"
 
 sandbox; fake_player
 print 'done = /nonexistent/sound.aiff' > "$AGENT_BELL_CONF"
 out=$("$HOOK" done 2>&1 </dev/null); st=$?
 assert_status "$st" "0" "an unreadable sound exits 0"
 assert_empty "$out" "an unreadable sound prints nothing"
-assert_empty "$(played)" "an unreadable sound plays nothing"
+assert_empty "$(played_nothing)" "an unreadable sound plays nothing"
 
 sandbox; fake_player
 export AGENT_BELL_PLAYER=/nonexistent/player
@@ -154,7 +154,7 @@ sandbox; fake_player
 print 'silence_when_env = MY_WRAPPER,OTHER' > "$AGENT_BELL_CONF"
 MY_WRAPPER=1 "$HOOK" done </dev/null; st=$?
 assert_status "$st" "0" "silence_when_env exits 0"
-assert_empty "$(played)" "silence_when_env suppresses the sound"
+assert_empty "$(played_nothing)" "silence_when_env suppresses the sound"
 
 sandbox; fake_player
 print 'silence_when_env = MY_WRAPPER' > "$AGENT_BELL_CONF"

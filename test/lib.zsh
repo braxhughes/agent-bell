@@ -59,8 +59,23 @@ fake_player() {
   export AGENT_BELL_PLAYER="$SB/fakebin/afplay"
 }
 
-# The hook detaches its player, so give it a moment before reading the record.
-played() { sleep 0.3; cat "$SB/played.txt" 2>/dev/null }
+# The hook detaches its player, so the record appears asynchronously.
+#
+# Poll for it rather than sleeping a fixed interval: a fixed sleep passes on an
+# idle machine and fails on a busy one, which is how a real assertion turns into
+# a coin flip. Caught in practice at roughly 1 run in 20.
+played() {
+  local i
+  for i in {1..60}; do
+    [[ -s "$SB/played.txt" ]] && break
+    sleep 0.05
+  done
+  cat "$SB/played.txt" 2>/dev/null
+}
+
+# For assertions that nothing played. Polling cannot prove a negative, so give
+# the player a fair chance to have written and then look once.
+played_nothing() { sleep 0.5; cat "$SB/played.txt" 2>/dev/null }
 
 summary() {
   print ""
