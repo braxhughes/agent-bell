@@ -23,9 +23,20 @@ else
   HOOK="${commands[agent-bell-hook]:-$HOME/bin/agent-bell-hook}"
 fi
 
-local NEEDS_YOU="${AGENT_BELL_NEEDS_YOU:-/System/Library/Sounds/Ping.aiff}"
-local DONE_SND="${AGENT_BELL_DONE:-/System/Library/Sounds/Glass.aiff}"
-local VOL="${AGENT_BELL_VOLUME:-0.4}"
+local LIB="${AGENT_BELL_LIB:-$SELF_DIR/../lib/agent-bell-lib.zsh}"
+if [[ ! -r "$LIB" ]]; then
+  print -u2 "agent-bell: cannot find lib/agent-bell-lib.zsh (looked in $LIB)."
+  print -u2 "            Set AGENT_BELL_LIB, or run agent-bell from its checkout."
+  return 1
+fi
+source "$LIB"
+ab_load_conf
+
+local NEEDS_YOU="$(ab_sound needs_you)"
+local DONE_SND="$(ab_sound done)"
+local VOL="${AGENT_BELL_VOLUME:-$(ab_get volume 0.4)}"
+local CONF="${AGENT_BELL_CONF:-$HOME/.agent-bell.conf}"
+local LOGF="${AGENT_BELL_LOG:-$HOME/.agent-bell.log}"
 
 local PY="${commands[python3]:-/usr/bin/python3}"
 
@@ -40,10 +51,47 @@ fi
 
 _play() {
   [[ -r "$1" ]] || return 0
-  if [[ -x /usr/bin/afplay ]]; then /usr/bin/afplay -v "$VOL" "$1" 2>/dev/null
-  elif (( $+commands[paplay] )); then paplay "$1" 2>/dev/null
-  elif (( $+commands[aplay] )); then aplay -q "$1" 2>/dev/null
+  local p="${AGENT_BELL_PLAYER:-/usr/bin/afplay}"
+  [[ -x "$p" ]] && "$p" -v "$VOL" "$1" 2>/dev/null
+  return 0
+}
+
+# Rewrite one key in the config file, leaving every other line untouched.
+# The key is escaped for grep because per-project keys contain dots.
+_conf_set() {
+  local key="$1" val="$2" tmp="$CONF.tmp.$$"
+  touch "$CONF"
+  grep -v "^[[:space:]]*${key//./\\.}[[:space:]]*=" "$CONF" > "$tmp" 2>/dev/null
+  print "$key = $val" >> "$tmp"
+  mv "$tmp" "$CONF"
+}
+
+# Print ring history, oldest first. --since takes 24h or 7d; --repo filters.
+_log_show() {
+  local since="24h" repo=""
+  while (( $# )); do
+    case "$1" in
+      --since) since="$2"; shift 2 ;;
+      --repo)  repo="$2";  shift 2 ;;
+      *)       shift      ;;
+    esac
+  done
+  if [[ ! -r "$LOGF" ]]; then
+    print "agent-bell: no rings logged yet ($LOGF)"
+    return 0
   fi
+  local n="${since%[hd]}" unit="${since##*[0-9]}" secs
+  if [[ "$unit" == "d" ]]; then secs=$(( n * 86400 )); else secs=$(( n * 3600 )); fi
+  local cutoff="$(date -u -r $(( $(date +%s) - secs )) +%Y-%m-%dT%H:%M:%SZ)"
+  local ts ev pr pa shown=0
+  while IFS=$'\t' read -r ts ev pr pa; do
+    [[ "$ts" < "$cutoff" ]] && continue
+    [[ -n "$repo" && "$pr" != "$repo" ]] && continue
+    printf '  %s  %-10s %s\n' "$ts" "$ev" "$pr"
+    shown=$(( shown + 1 ))
+  done < "$LOGF"
+  (( shown == 0 )) && print "  no rings in the last $since"
+  return 0
 }
 
 case "${1:-status}" in
@@ -107,6 +155,47 @@ PY
     print "agent-bell: $mode complete. Start a new session to pick it up."
     ;;
 
+  sounds)
+    local f name mark
+    for f in "$AB_SOUND_DIR"/*.aiff(N); do
+      name="${f:t:r}"; mark=""
+      [[ "$f" == "$NEEDS_YOU" ]] && mark="   ← needs-you"
+      [[ "$f" == "$DONE_SND"  ]] && mark="   ← done"
+      print "  $name$mark"
+      _play "$f"
+    done
+    print ""
+    print "  agent-bell set done Hero          # pick one"
+    print "  agent-bell set done Hero --project peat   # just for one repo"
+    ;;
+
+  set)
+    local event="$2" sound="$3" project="" key
+    [[ "$4" == "--project" ]] && project="$5"
+    case "$event" in
+      needs-you) key="needs_you" ;;
+      done)      key="done"      ;;
+      *)
+        print -u2 "agent-bell: unknown event '${event:-}' — use needs-you or done"
+        return 1 ;;
+    esac
+    if [[ -z "$sound" ]]; then
+      print -u2 "agent-bell: no sound given. Try: agent-bell sounds"
+      return 1
+    fi
+    [[ -n "$project" ]] && key="project.$project.$key"
+    _conf_set "$key" "$sound"
+    print "agent-bell: $key → $sound   (saved to $CONF)"
+    ;;
+
+  log)
+    case "${2:-show}" in
+      on|off) _conf_set log "$2"; print "agent-bell: log = $2   (saved to $CONF)" ;;
+      clear)  : > "$LOGF"; print "agent-bell: log cleared ($LOGF)" ;;
+      *)      _log_show "${@:2}" ;;
+    esac
+    ;;
+
   on)
     if [[ -e "$FLAG" ]]; then
       rm -f "$FLAG" && print "agent-bell: ON  — sounds enabled"
@@ -168,7 +257,16 @@ PY
     ;;
 
   *)
-    print "usage: agent-bell install|uninstall|on|off|status|test  [config-dir ...]"
+    print "usage: agent-bell <command>"
+    print ""
+    print "  status [config-dir ...]      state, wiring, recent rings"
+    print "  on | off                     unmute | mute"
+    print "  test                         play both sounds now"
+    print "  sounds                       list and preview every system sound"
+    print "  set <event> <sound> [--project <name>]"
+    print "  log [--since 24h] [--repo <name>] | log on|off|clear"
+    print "  report                       write an HTML view of the ring log"
+    print "  install | uninstall [config-dir ...]"
     return 1
     ;;
 esac

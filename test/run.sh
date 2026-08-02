@@ -220,4 +220,62 @@ assert_status "$st" "0" "an unwritable log still exits 0"
 assert_empty "$out" "an unwritable log prints nothing"
 assert_contains "$(played)" "Glass.aiff" "an unwritable log still rings"
 
+print "cli"
+
+sandbox; fake_player
+out=$("$BELL" sounds)
+assert_contains "$out" "Glass" "sounds lists Glass"
+assert_contains "$out" "Submarine" "sounds lists Submarine"
+assert_contains "$out" "needs-you" "sounds marks the current selection"
+
+sandbox
+"$BELL" set done Hero >/dev/null
+assert_contains "$(cat $AGENT_BELL_CONF)" "done = Hero" "set writes the key"
+"$BELL" set done Funk >/dev/null
+assert_eq "$(grep -c '^done' $AGENT_BELL_CONF)" "1" "set replaces rather than appends"
+assert_contains "$(cat $AGENT_BELL_CONF)" "done = Funk" "set updates the value"
+
+sandbox
+"$BELL" set needs-you Tink >/dev/null
+assert_contains "$(cat $AGENT_BELL_CONF)" "needs_you = Tink" "set maps needs-you to the config key"
+
+sandbox
+"$BELL" set done Hero --project peat >/dev/null
+assert_contains "$(cat $AGENT_BELL_CONF)" "project.peat.done = Hero" "set --project scopes the key"
+"$BELL" set done Funk >/dev/null
+assert_contains "$(cat $AGENT_BELL_CONF)" "project.peat.done = Hero" "a global set leaves project keys alone"
+
+sandbox
+err=$("$BELL" set bogus Hero 2>&1); st=$?
+assert_status "$st" "1" "set rejects an unknown event"
+assert_contains "$err" "needs-you" "the error names the valid events"
+
+sandbox
+"$BELL" log off >/dev/null
+assert_contains "$(cat $AGENT_BELL_CONF)" "log = off" "log off writes the key"
+"$BELL" log on >/dev/null
+assert_contains "$(cat $AGENT_BELL_CONF)" "log = on" "log on writes the key"
+assert_eq "$(grep -c '^log' $AGENT_BELL_CONF)" "1" "log on replaces log off"
+
+sandbox
+printf '%s\tdone\tpeat\t/x/peat\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$AGENT_BELL_LOG"
+printf '2020-01-01T00:00:00Z\tdone\tancient\t/x/old\n' >> "$AGENT_BELL_LOG"
+out=$("$BELL" log)
+assert_contains "$out" "peat" "log prints recent history"
+if [[ "$out" == *"ancient"* ]]; then
+  nope "log respects the default 24h window"
+else
+  ok "log respects the default 24h window"
+fi
+out=$("$BELL" log --since 9999d)
+assert_contains "$out" "ancient" "log --since widens the window"
+out=$("$BELL" log --since 9999d --repo peat)
+if [[ "$out" == *"ancient"* ]]; then
+  nope "log --repo filters"
+else
+  ok "log --repo filters"
+fi
+"$BELL" log clear >/dev/null
+assert_eq "$(wc -c < $AGENT_BELL_LOG | tr -d ' ')" "0" "log clear empties the file"
+
 summary
