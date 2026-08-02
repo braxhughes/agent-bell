@@ -43,9 +43,11 @@ version of that idea.
 
 **Still open**
 
-1. Foundation Card 4 and Discovery Card 2 remain **PENDING** in
+1. ~~Foundation Card 4 and Discovery Card 2 remain **PENDING** in
    `~/Projects/agent-os/AUTONOMY_LEDGER.md`. Evidence is written; grading needs `/inspect`
-   from a different session — the builder does not grade its own work.
+   from a different session — the builder does not grade its own work.~~ **Graded 2026-08-02**
+   — Foundation Card 4 (sound cues) **PASS** 3/3; Discovery Card 2 (open-sourcing the three
+   tools) **PARTIAL** 6/8. Card 2's remainder is carried forward in the 2026-08-02 entry below.
 2. ~~Tag `v0.3.0` and cut the GitHub release **after** the PR merges.~~ **Done 2026-08-02** —
    `v0.3.0` and `v0.3.1` are both tagged and released.
 
@@ -100,6 +102,14 @@ worth having. Same run confirms the sandbox cleanup: 0 directories left behind.
 **Pattern worth keeping:** both defects this session were invisible at n=1 and obvious at n=1000.
 Green CI proves the suite passes once. Only volume proves it passes.
 
-**Next concrete step:** nothing is blocking. The open question is the **menu bar app go/no-go on
+**Still open**
+
+1. **Set the GitHub social preview image** — operator action, one upload. `docs/preview.svg` is
+   committed, but the repo's Open Graph image was never actually set (`usesCustomOpenGraphImage`
+   is `false`, so link cards fall back to GitHub's generic one). It is Settings → General →
+   Social preview in the web UI, which is why no agent has done it. This is the remainder of
+   Discovery Card 2's **PARTIAL** grade.
+
+**Next concrete step:** no code is blocked. The open question is the **menu bar app go/no-go on
 2026-08-15** — decided by whether `agent-bell report` sees repeat use between now and then. Two
 weeks of real ring data, then answer it honestly either way.
