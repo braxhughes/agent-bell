@@ -48,6 +48,21 @@ ab_resolve() {
   fi
 }
 
+# ab_log_append <event> <project> <path>
+#
+# One TSV line per ring: timestamp, event, project, path. Tab-separated because
+# paths can contain spaces but not tabs, so it needs no parser.
+#
+# Every failure is swallowed. A full disk or an unwritable directory must never
+# surface to the session — the log is a convenience, the session is the point.
+ab_log_append() {
+  [[ "${AB_CONF[log]:-on}" == "on" ]] || return 0
+  local f="${AGENT_BELL_LOG:-$HOME/.agent-bell.log}"
+  printf '%s\t%s\t%s\t%s\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" >> "$f" 2>/dev/null
+  return 0
+}
+
 # ab_sound <needs_you|done> [project]
 #
 # Precedence: environment variable → per-project config → global config →

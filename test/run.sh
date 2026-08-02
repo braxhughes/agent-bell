@@ -183,4 +183,41 @@ print 'project.peat.done = Hero' > "$AGENT_BELL_CONF"
 print -r -- "{\"cwd\":\"$SB/elsewhere\"}" | "$HOOK" done
 assert_contains "$(played)" "Glass.aiff" "a different project falls back to the global sound"
 
+print "ring log"
+
+sandbox; fake_player
+mkdir -p "$SB/proj"
+print -r -- "{\"cwd\":\"$SB/proj\"}" | "$HOOK" done
+played >/dev/null
+assert_eq "$(wc -l < $AGENT_BELL_LOG | tr -d ' ')" "1" "one ring writes one line"
+line=$(cat "$AGENT_BELL_LOG")
+assert_eq "$(print -r -- $line | cut -f2)" "done" "the log records the event"
+assert_eq "$(print -r -- $line | cut -f3)" "proj" "the log records the project"
+assert_eq "$(print -r -- $line | cut -f4)" "$SB/proj" "the log records the full path"
+assert_contains "$(print -r -- $line | cut -f1)" "T" "the timestamp is ISO 8601"
+
+sandbox; fake_player
+mkdir -p "$SB/proj"
+print -r -- "{\"cwd\":\"$SB/proj\"}" | "$HOOK" needs-you
+print -r -- "{\"cwd\":\"$SB/proj\"}" | "$HOOK" done
+played >/dev/null
+assert_eq "$(wc -l < $AGENT_BELL_LOG | tr -d ' ')" "2" "two rings write two lines"
+
+sandbox; fake_player
+print 'log = off' > "$AGENT_BELL_CONF"
+"$HOOK" done </dev/null
+played >/dev/null
+if [[ -f "$AGENT_BELL_LOG" ]]; then
+  nope "log = off writes nothing"
+else
+  ok "log = off writes nothing"
+fi
+
+sandbox; fake_player
+export AGENT_BELL_LOG=/nonexistent/dir/x.log
+out=$("$HOOK" done 2>&1 </dev/null); st=$?
+assert_status "$st" "0" "an unwritable log still exits 0"
+assert_empty "$out" "an unwritable log prints nothing"
+assert_contains "$(played)" "Glass.aiff" "an unwritable log still rings"
+
 summary
