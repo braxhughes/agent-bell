@@ -48,5 +48,13 @@ version of that idea.
    from a different session — the builder does not grade its own work.
 2. Tag `v0.3.0` and cut the GitHub release **after** the PR merges.
 
+**Post-merge (same session)**
+
+Running the suite on merged main caught a **flaky test** — `played` slept a fixed 0.3s before
+reading what the detached audio player had recorded, which passes on an idle machine and fails
+on a busy one. Reproduced at ~1 run in 20, fixed to poll with a ceiling, verified with 30
+consecutive clean runs. PR #2. Worth remembering: the suite was green in CI and on the branch;
+only running it repeatedly surfaced this.
+
 **Next concrete step:** run `/inspect` from `build2` against the two pending ledger cards,
 using `docs/evidence/2026-08-01-v0.3.0-evidence.txt`.
