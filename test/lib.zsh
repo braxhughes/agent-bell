@@ -1,0 +1,58 @@
+# test/lib.zsh — assertions and sandboxing for test/run.sh.
+#
+# Note: PASS=$((PASS+1)) rather than ((PASS++)). The latter returns status 1
+# when the value was 0, which trips any caller running with err_return.
+
+typeset -g PASS=0 FAIL=0
+typeset -g REPO="${0:A:h:h}"
+
+ok()   { print "  ok   $1"; PASS=$((PASS+1)) }
+nope() { print "  FAIL $1"; FAIL=$((FAIL+1)) }
+
+assert_eq() {
+  if [[ "$1" == "$2" ]]; then ok "$3"
+  else nope "$3"; print "       expected: [$2]"; print "       actual:   [$1]"; fi
+}
+
+assert_contains() {
+  if [[ "$1" == *"$2"* ]]; then ok "$3"
+  else nope "$3"; print "       [$1] does not contain [$2]"; fi
+}
+
+assert_empty() {
+  if [[ -z "$1" ]]; then ok "$2"
+  else nope "$2"; print "       expected empty, got: [$1]"; fi
+}
+
+assert_status() {
+  if [[ "$1" == "$2" ]]; then ok "$3"
+  else nope "$3"; print "       expected exit $2, got $1"; fi
+}
+
+# A throwaway HOME per test, so nothing here can touch the real config.
+sandbox() {
+  SB="$(mktemp -d)"
+  export HOME="$SB"
+  export AGENT_BELL_FLAG="$SB/.agent-bell-off"
+  export AGENT_BELL_CONF="$SB/.agent-bell.conf"
+  export AGENT_BELL_LOG="$SB/.agent-bell.log"
+  export AGENT_BELL_REPORT="$SB/.agent-bell-report.html"
+  unset AGENT_BELL_NEEDS_YOU AGENT_BELL_DONE AGENT_BELL_VOLUME AGENT_BELL_PLAYER
+  mkdir -p "$SB/.claude"
+}
+
+# Counts agent-bell entries across both events in a settings file.
+wired_count() {
+  python3 -c "
+import json,sys
+h = json.load(open(sys.argv[1])).get('hooks', {})
+print(sum(1 for e in h.get('Notification', []) + h.get('Stop', [])
+          for x in e.get('hooks', [])
+          if 'agent-bell-hook' in x.get('command', '')))" "$1"
+}
+
+summary() {
+  print ""
+  print "  $PASS passed, $FAIL failed"
+  (( FAIL == 0 ))
+}
