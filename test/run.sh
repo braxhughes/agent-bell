@@ -316,4 +316,39 @@ else
   ok "no warning without the plugin"
 fi
 
+print "report"
+
+sandbox
+printf '%s\tdone\tpeat\t/x/peat\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$AGENT_BELL_LOG"
+printf '%s\tneeds-you\tagent-bell-oss\t/x/ab\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$AGENT_BELL_LOG"
+"$BELL" report --no-open >/dev/null
+if [[ -f "$AGENT_BELL_REPORT" ]]; then
+  ok "report writes the file"
+else
+  nope "report writes the file"
+fi
+body="$(cat $AGENT_BELL_REPORT 2>/dev/null)"
+assert_contains "$body" "peat" "report names projects"
+assert_contains "$body" "agent-bell-oss" "report names every project"
+assert_contains "$body" "2 rings" "report counts the rings"
+if [[ "$body" == *"http://"* || "$body" == *"https://"* ]]; then
+  nope "report is self-contained"
+else
+  ok "report is self-contained"
+fi
+
+sandbox
+out=$("$BELL" report --no-open)
+assert_contains "$out" "no rings" "report with no log says so"
+
+sandbox
+printf '%s\tdone\t<script>x</script>\t/x/y\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$AGENT_BELL_LOG"
+"$BELL" report --no-open >/dev/null
+body="$(cat $AGENT_BELL_REPORT 2>/dev/null)"
+if [[ "$body" == *"<script>x</script>"* ]]; then
+  nope "report escapes project names"
+else
+  ok "report escapes project names"
+fi
+
 summary

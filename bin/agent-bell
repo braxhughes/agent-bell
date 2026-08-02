@@ -196,6 +196,69 @@ PY
     esac
     ;;
 
+  report)
+    local outf="${AGENT_BELL_REPORT:-$HOME/.agent-bell-report.html}"
+    if [[ ! -r "$LOGF" ]]; then
+      print "agent-bell: no rings logged yet ($LOGF)"
+      return 0
+    fi
+    "$PY" - "$LOGF" "$outf" <<'PY'
+import collections, html, sys
+log, out = sys.argv[1], sys.argv[2]
+rows = []
+for line in open(log):
+    parts = line.rstrip("\n").split("\t")
+    if len(parts) == 4:
+        rows.append(parts)
+
+by_project = collections.Counter(r[2] for r in rows)
+by_day     = collections.Counter(r[0][:10] for r in rows)
+by_event   = collections.Counter(r[1] for r in rows)
+by_hour    = collections.Counter(r[0][11:13] for r in rows)
+
+def bars(counter, order=None):
+    if not counter:
+        return '<p class="empty">nothing yet</p>'
+    keys = order if order else [k for k, _ in counter.most_common()]
+    top = max(counter.values())
+    return "".join(
+        '<div class="row"><span class="lbl">%s</span>'
+        '<span class="bar" style="width:%.1f%%"></span>'
+        '<span class="n">%d</span></div>'
+        % (html.escape(k), 100.0 * counter[k] / top, counter[k])
+        for k in keys)
+
+open(out, "w").write("""<!doctype html><meta charset="utf-8">
+<title>agent-bell report</title><style>
+:root{color-scheme:light dark}
+body{font:15px/1.5 -apple-system,system-ui,sans-serif;margin:3rem auto;max-width:46rem;
+padding:0 1.5rem}
+h1{font-size:1.35rem;margin:0 0 .2rem;letter-spacing:-.01em}
+h2{font-size:.8rem;margin:2.4rem 0 .8rem;opacity:.55;font-weight:600;
+text-transform:uppercase;letter-spacing:.07em}
+.sub{opacity:.55;margin:0}
+.row{display:flex;align-items:center;gap:.7rem;margin:.28rem 0}
+.lbl{width:12rem;text-align:right;overflow:hidden;text-overflow:ellipsis;
+white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{height:.7rem;border-radius:.35rem;background:currentColor;opacity:.7;min-width:2px}
+.n{opacity:.5;font-variant-numeric:tabular-nums;font-size:.85em}
+.empty{opacity:.4;font-style:italic}
+</style>
+<h1>agent-bell</h1>
+<p class="sub">%d rings across %d projects</p>
+<h2>By project</h2>%s
+<h2>By day</h2>%s
+<h2>By event</h2>%s
+<h2>By hour (UTC)</h2>%s
+""" % (len(rows), len(by_project),
+       bars(by_project), bars(by_day, sorted(by_day)),
+       bars(by_event), bars(by_hour, sorted(by_hour))))
+
+print("agent-bell: wrote %s (%d rings)" % (out, len(rows)))
+PY
+    [[ "$2" == "--no-open" ]] || open "$outf"
+    ;;
+
   on)
     if [[ -e "$FLAG" ]]; then
       rm -f "$FLAG" && print "agent-bell: ON  — sounds enabled"
