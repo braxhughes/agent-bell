@@ -10,42 +10,85 @@
 # It exits 0 SILENTLY in every failure and opt-out path. A hook that can break a
 # session is worse than no hook, so nothing here is allowed to fail loudly.
 #
+# No subprocess is spawned except the audio player — not python3, not jq — so
+# this adds no measurable latency to a turn.
+#
 # MIT licensed.
 
 emulate -L zsh
 
-# --- opt-out: the master off switch -------------------------------------------
+# --- opt-out 1: the master off switch -------------------------------------------
 # `agent-bell off` creates this file. Nothing plays while it exists.
 [[ -e "${AGENT_BELL_FLAG:-$HOME/.agent-bell-off}" ]] && exit 0
 
-# --- pick the sound ------------------------------------------------------------
-# Deliberately quiet and distinct: a rising "Ping" asks for you, a settled "Glass"
-# reports done. Volume 0.4 so it reads as a cue, not an alarm.
-local needs_you="${AGENT_BELL_NEEDS_YOU:-/System/Library/Sounds/Ping.aiff}"
-local done_snd="${AGENT_BELL_DONE:-/System/Library/Sounds/Glass.aiff}"
-local vol="${AGENT_BELL_VOLUME:-0.4}"
-
-local sound
-case "${1:-}" in
-  needs-you) sound="$needs_you" ;;
-  done)      sound="$done_snd"  ;;
-  *)         exit 0 ;;
-esac
-
-[[ -r "$sound" ]] || exit 0
-
-local player
-if [[ -x /usr/bin/afplay ]]; then
-  player=(/usr/bin/afplay -v "$vol")            # macOS
-elif (( $+commands[paplay] )); then
-  player=(paplay)                                # Linux / PulseAudio
-elif (( $+commands[aplay] )); then
-  player=(aplay -q)                              # Linux / ALSA
-else
-  exit 0
+# --- shared config ----------------------------------------------------------------
+# A missing or unreadable lib is not an error. Fall back to built-in defaults and
+# ring anyway: silence because a support file moved would be a worse failure.
+local lib="${AGENT_BELL_LIB:-${0:A:h}/../lib/agent-bell-lib.zsh}"
+if [[ -r "$lib" ]]; then
+  source "$lib" 2>/dev/null && ab_load_conf 2>/dev/null
+fi
+if ! typeset -f ab_sound >/dev/null 2>&1; then
+  ab_sound() {
+    case "$1" in
+      needs_you) print -r -- "${AGENT_BELL_NEEDS_YOU:-/System/Library/Sounds/Ping.aiff}" ;;
+      done)      print -r -- "${AGENT_BELL_DONE:-/System/Library/Sounds/Glass.aiff}"     ;;
+    esac
+  }
 fi
 
+# --- opt-out 2: another tool owns sound on this surface ---------------------------
+# If your terminal wrapper rings its own notification, two alerts for one event
+# trains you to ignore both. Name its environment variable in the config and we
+# stay quiet wherever that variable is set.
+local guard
+for guard in ${(s:,:)${AB_CONF[silence_when_env]:-}}; do
+  guard="${guard//[[:space:]]/}"
+  [[ -n "$guard" && -n "${(P)guard:-}" ]] && exit 0
+done
+
+# --- which event -------------------------------------------------------------------
+local event
+case "${1:-}" in
+  needs-you) event="needs_you" ;;
+  done)      event="done"      ;;
+  *)         exit 0            ;;
+esac
+
+# --- the session's working directory ------------------------------------------------
+# Claude Code sends hook input as JSON on stdin: {"session_id":…,"cwd":…,…}.
+# One field is pulled out with plain parameter expansion. A path containing a
+# quote or a backslash simply falls through to PWD, which is the right answer
+# far more often than a wrong parse would be.
+typeset -g AB_CWD=""
+if [[ ! -t 0 ]]; then
+  local payload="" chunk
+  while IFS= read -r -t 1 chunk; do payload+="$chunk"; done
+  local q='"'
+  if [[ "$payload" == *${q}cwd${q}* ]]; then
+    AB_CWD="${payload#*${q}cwd${q}}"
+    AB_CWD="${AB_CWD#*:}"
+    AB_CWD="${AB_CWD#*${q}}"
+    AB_CWD="${AB_CWD%%${q}*}"
+  fi
+fi
+[[ -d "$AB_CWD" ]] || AB_CWD="$PWD"
+
+# --- record the ring -----------------------------------------------------------------
+typeset -f ab_log_append >/dev/null 2>&1 && \
+  ab_log_append "${1:-}" "${AB_CWD:t}" "$AB_CWD" 2>/dev/null
+
+# --- pick the sound --------------------------------------------------------------------
+# Deliberately quiet and distinct: a rising "Ping" asks for you, a settled "Glass"
+# reports done. Volume 0.4 so it reads as a cue, not an alarm.
+local sound="$(ab_sound "$event" "${AB_CWD:t}")"
+[[ -r "$sound" ]] || exit 0
+
+local vol="${AGENT_BELL_VOLUME:-${AB_CONF[volume]:-0.4}}"
+local player="${AGENT_BELL_PLAYER:-/usr/bin/afplay}"
+[[ -x "$player" ]] || exit 0
+
 # Detach so the hook never adds latency to the session, and swallow all output.
-( "${player[@]}" "$sound" >/dev/null 2>&1 & ) >/dev/null 2>&1
+( "$player" -v "$vol" "$sound" >/dev/null 2>&1 & ) >/dev/null 2>&1
 
 exit 0

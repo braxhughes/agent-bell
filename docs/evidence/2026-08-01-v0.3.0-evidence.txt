@@ -1,0 +1,54 @@
+agent-bell v0.3.0 — verification evidence
+Captured 2026-08-01 by Opus 5 (acct1, Claude Code). NOT graded here.
+The builder does not grade its own work — this file is input to /inspect.
+
+=== 1. Test suite ===
+  ok   report with no log says so
+  ok   report escapes project names
+
+  92 passed, 0 failed
+
+=== 2. Live status after symlinking ~/bin at the repo ===
+agent-bell: ON    (turn off: agent-bell off)
+  hook script : /Users/braxhughes/Projects/agent-bell-oss/bin/agent-bell-hook (executable)
+  sounds      : Notification → Ping.aiff   Stop → Glass.aiff   (volume 0.4)
+  /Users/braxhughes/.claude/settings.json  Notification=yes  Stop=yes
+  /Users/braxhughes/.claude-alt/settings.json Notification=yes  Stop=yes
+  log         : /Users/braxhughes/.agent-bell.log  (on, nothing logged yet)
+
+=== 3. Hook works through the symlink (lib resolution + stdin cwd + log) ===
+cd /tmp; echo {"cwd":".../agent-bell-oss"} | ~/bin/agent-bell-hook done
+exit=0; log line: 2026-08-02T02:50:57Z	done	agent-bell-oss	/Users/braxhughes/Projects/agent-bell-oss
+
+=== 4. Plugin install path, README steps run verbatim ===
+claude plugin marketplace add braxhughes/agent-bell  -> Successfully added marketplace: braxhughes
+claude plugin install agent-bell@braxhughes          -> Successfully installed plugin (scope: user)
+status then printed the double-install WARNING on live config (feature verified in production)
+claude plugin uninstall agent-bell@braxhughes        -> Successfully uninstalled
+claude plugin marketplace remove braxhughes          -> Successfully removed
+Decision: manual symlink kept; the plugin pins a released version, the symlink tracks the repo.
+
+=== 5. Task 0 — env vars do not reach the hook ===
+Probe wired alongside the real hook. 2 captures, both CLAUDE_CODE_ENTRYPOINT=claude-desktop.
+grep -c "^AGENT_BELL" on each capture: 0
+Payload: {"session_id":...,"transcript_path":...,"cwd":"/Users/braxhughes/Projects/portfolio",...}
+Probe removed; bell wiring verified intact afterwards.
+
+=== 6. Commits on feat/v0.3.0-config-log-tests ===
+eec8033 docs: macOS-only, config file, ring log; v0.3.0
+c094b2e ci: run the suite on macos-latest
+b7a3807 feat: agent-bell report — self-contained HTML view of the ring log
+f6c8dcb feat: status shows recent rings and warns on double install
+e1d466d feat: sounds, set, and log commands
+354775b docs: record task 0 findings — env-var config does not reach the hook
+bf0cbc6 feat: log every ring to ~/.agent-bell.log
+88d83a9 feat: hook reads the config file, per-project sounds, silence_when_env
+5804629 feat: config file, parsed rather than sourced
+6631385 fix: refuse to overwrite an unparseable settings.json
+ccac643 test: characterize install/uninstall behavior
+6cd5fa7 docs: v0.3.0 implementation plan — 13 tasks, TDD
+ff65d39 docs: v0.3.0 design — config file, per-project sounds, ring log
+
+=== 7. scan (gitleaks) ===
+[90m7:52PM[0m [32mINF[0m [1mscanned ~0 bytes (0) in 41.3ms[0m
+[90m7:52PM[0m [32mINF[0m [1mno leaks found[0m
