@@ -139,10 +139,11 @@ pick one.
 The config file is **parsed, never sourced** — values are data, so nothing in it can execute.
 
 **On env vars:** `AGENT_BELL_NEEDS_YOU`, `AGENT_BELL_DONE`, `AGENT_BELL_VOLUME` and
-`AGENT_BELL_FLAG` still work and still take priority, which is handy in scripts. But they
-**don't reach the hook in the desktop app or Cursor** — a hook inherits the environment of
-whatever launched `claude`, not your shell profile. That's measured, not guessed, and it's why
-the config file exists. Use the file.
+`AGENT_BELL_FLAG` still work and still take priority, which is handy in scripts. But a hook
+inherits the environment of whatever launched `claude`, not your shell profile — so exports
+that work in a terminal session don't necessarily arrive anywhere else. **Measured: none of
+them reach a hook spawned by the Claude Code desktop app.** Editor extensions launch `claude`
+the same way, so expect the same there. That's why the config file exists. Use the file.
 
 ## The ring log
 
