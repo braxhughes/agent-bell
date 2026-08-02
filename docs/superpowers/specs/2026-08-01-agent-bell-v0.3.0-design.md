@@ -22,6 +22,25 @@ table is fiction. **This must be verified empirically, not assumed** — see tas
 the design assumes a config file is needed either way, because a file is something an agent
 can read back and edit and an env var is not.
 
+### Task 0 findings (2026-08-01)
+
+Ran on the live machine by wiring a dump-everything probe alongside the real hook. Two
+captures, both `CLAUDE_CODE_ENTRYPOINT=claude-desktop`.
+
+| Question | Answer |
+|---|---|
+| Do `AGENT_BELL_*` env vars reach the hook? | **No.** Zero matches for `^AGENT_BELL` in the hook's environment on the desktop app. The README's Configure table does not work there. |
+| What holds the working directory? | **`cwd`**, a plain absolute path string. |
+| Full payload shape | `session_id`, `transcript_path`, `cwd`, `prompt_id`, `permission_mode`, `effort`, `hook_event_name`, `stop_hook_active`, `last_assistant_*` |
+| Marker variables present | `CLAUDECODE=1`, `CLAUDE_CODE_ENTRYPOINT=claude-desktop` |
+
+Sample (elided): `{"session_id":"edac9d10-…","transcript_path":"…jsonl",`
+`"cwd":"/Users/braxhughes/Projects/portfolio","hook_event_name":"Stop",…}`
+
+This settles the config-file decision: env-var configuration is not merely awkward, it is
+non-functional on the surface the user runs most. The probe was removed and the bell's own
+wiring verified intact afterwards.
+
 ### Task 0 — capture what the hook actually receives
 
 Before any feature work: temporarily replace the hook with one that dumps its entire
