@@ -351,4 +351,44 @@ else
   ok "report escapes project names"
 fi
 
+print "installed shapes"
+
+# v0.3.0 added lib/, and the documented manual install copied only bin/*, which
+# left the CLI unable to start. Nothing tested the *installed* shape, only the
+# checkout. These do.
+
+sandbox
+mkdir -p "$SB/bin"
+ln -s "$REPO/bin/agent-bell" "$SB/bin/agent-bell"
+ln -s "$REPO/bin/agent-bell-hook" "$SB/bin/agent-bell-hook"
+print '{"model":"opus"}' > "$SB/.claude/settings.json"
+out=$("$SB/bin/agent-bell" status "$SB/.claude" 2>&1)
+if [[ "$out" == *"cannot find lib"* ]]; then
+  nope "the CLI finds its lib through a symlink"
+else
+  ok "the CLI finds its lib through a symlink"
+fi
+assert_contains "$out" "Notification=NO" "the symlinked CLI reports wiring"
+
+sandbox; fake_player
+mkdir -p "$SB/bin"
+ln -s "$REPO/bin/agent-bell-hook" "$SB/bin/agent-bell-hook"
+print 'done = Hero' > "$AGENT_BELL_CONF"
+"$SB/bin/agent-bell-hook" done </dev/null
+assert_contains "$(played)" "Hero.aiff" "the hook honours config through a symlink"
+
+sandbox
+mkdir -p "$SB/bin"
+cp "$REPO/bin/agent-bell" "$REPO/bin/agent-bell-hook" "$SB/bin/"
+chmod +x "$SB/bin"/*
+out=$("$SB/bin/agent-bell" status "$SB/.claude" 2>&1)
+assert_contains "$out" "cannot find lib" "a bare copy of bin/ fails loudly with a fix"
+
+sandbox; fake_player
+mkdir -p "$SB/bin"
+cp "$REPO/bin/agent-bell-hook" "$SB/bin/"
+chmod +x "$SB/bin/agent-bell-hook"
+"$SB/bin/agent-bell-hook" done </dev/null
+assert_contains "$(played)" "Glass.aiff" "a bare copy of the hook still rings the default"
+
 summary

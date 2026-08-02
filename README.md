@@ -45,12 +45,15 @@ file directly (`touch ~/.agent-bell-off`) or by running `agent-bell off` — the
 **Or manually** (no plugin system, works with any config):
 
 ```sh
-git clone https://github.com/braxhughes/agent-bell.git
-cd agent-bell
-cp bin/agent-bell bin/agent-bell-hook ~/bin/  # or anywhere on your PATH
-chmod +x ~/bin/agent-bell ~/bin/agent-bell-hook
+git clone https://github.com/braxhughes/agent-bell.git ~/agent-bell
+ln -s ~/agent-bell/bin/agent-bell      ~/bin/agent-bell       # or anywhere on your PATH
+ln -s ~/agent-bell/bin/agent-bell-hook ~/bin/agent-bell-hook
 agent-bell install
 ```
+
+**Symlinks, not copies.** `agent-bell` reads `lib/agent-bell-lib.zsh` from its checkout, so
+copying just the two files out of `bin/` leaves it unable to start. Symlinking also means
+`git pull` upgrades you — no reinstall step.
 
 `install` writes the two hooks into `~/.claude/settings.json`. It **backs the file up first**
 (`settings.json.agent-bell-bak`), leaves any hooks you already had alone, and is idempotent —
