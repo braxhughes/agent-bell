@@ -1,7 +1,7 @@
 {
   "name": "agent-bell",
   "description": "Two quiet sounds for Claude Code: one when the agent needs you, one when it's done. One command to mute.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "author": {
     "name": "Braxton Hughes",
     "email": "Braxtonaodha@proton.me"
