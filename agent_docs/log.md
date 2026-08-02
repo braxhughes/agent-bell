@@ -6,7 +6,8 @@ Append-only. Newest entry at the bottom. Every session ends by adding one.
 
 ## 2026-08-01 — v0.3.0 (Opus 5, acct1, Claude Code)
 
-**Branch:** `feat/v0.3.0-config-log-tests`
+**Branch:** `feat/v0.3.0-config-log-tests` → https://github.com/braxhughes/agent-bell/pull/1
+(CI green on `macos-latest`, 92 passed / 0 failed)
 
 **What shipped**
 
