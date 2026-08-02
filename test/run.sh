@@ -67,4 +67,48 @@ else
   nope "a missing settings.json is created"
 fi
 
+print "config"
+
+sandbox
+source "$REPO/lib/agent-bell-lib.zsh"
+print 'needs_you = Tink\ndone=Hero\nvolume = 0.9\n# done = Ignored\nbad line here' > "$AGENT_BELL_CONF"
+ab_load_conf
+assert_eq "$(ab_get needs_you Ping)" "Tink" "reads a spaced key = value"
+assert_eq "$(ab_get done Glass)" "Hero" "reads an unspaced key=value"
+assert_eq "$(ab_get volume 0.4)" "0.9" "reads volume"
+assert_eq "$(ab_get missing_key fallback)" "fallback" "falls back for absent keys"
+
+assert_eq "$(ab_resolve Hero)" "/System/Library/Sounds/Hero.aiff" "bare name resolves to a system sound"
+assert_eq "$(ab_resolve /tmp/x.aiff)" "/tmp/x.aiff" "absolute path passes through"
+assert_eq "$(ab_resolve Nonexistent)" "Nonexistent" "unknown bare name passes through"
+
+assert_eq "$(ab_sound done)" "/System/Library/Sounds/Hero.aiff" "the config file sets the sound"
+AGENT_BELL_DONE=/System/Library/Sounds/Funk.aiff
+assert_eq "$(ab_sound done)" "/System/Library/Sounds/Funk.aiff" "env beats the config file"
+unset AGENT_BELL_DONE
+
+sandbox
+ab_load_conf
+assert_eq "$(ab_sound needs_you)" "/System/Library/Sounds/Ping.aiff" "default needs_you with no config"
+assert_eq "$(ab_sound done)" "/System/Library/Sounds/Glass.aiff" "default done with no config"
+assert_eq "$(ab_get volume 0.4)" "0.4" "a reload clears stale keys"
+
+sandbox
+print 'evil = $(touch '"$SB"'/pwned)' > "$AGENT_BELL_CONF"
+ab_load_conf
+if [[ -f "$SB/pwned" ]]; then
+  nope "config values are never executed"
+else
+  ok "config values are never executed"
+fi
+
+print "per-project sounds"
+
+sandbox
+print 'done = Glass\nproject.peat.done = Hero' > "$AGENT_BELL_CONF"
+ab_load_conf
+assert_eq "$(ab_sound done peat)" "/System/Library/Sounds/Hero.aiff" "a project override wins"
+assert_eq "$(ab_sound done other)" "/System/Library/Sounds/Glass.aiff" "other projects use the global sound"
+assert_eq "$(ab_sound done)" "/System/Library/Sounds/Glass.aiff" "no project means the global sound"
+
 summary
