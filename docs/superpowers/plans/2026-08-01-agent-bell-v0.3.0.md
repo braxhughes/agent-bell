@@ -637,22 +637,22 @@ print "per-project sounds"
 
 sandbox
 source "$REPO/lib/agent-bell-lib.zsh"
-print 'done = Glass\nproject.peat.done = Hero\n' > "$AGENT_BELL_CONF"
+print 'done = Glass\nproject.myapp.done = Hero\n' > "$AGENT_BELL_CONF"
 ab_load_conf
-assert_eq "$(ab_sound done peat)" "/System/Library/Sounds/Hero.aiff" "project override wins"
+assert_eq "$(ab_sound done myapp)" "/System/Library/Sounds/Hero.aiff" "project override wins"
 assert_eq "$(ab_sound done other)" "/System/Library/Sounds/Glass.aiff" "other projects use the global sound"
 assert_eq "$(ab_sound done)" "/System/Library/Sounds/Glass.aiff" "no project uses the global sound"
 
 sandbox; fake_player
-mkdir -p "$SB/peat"
-print 'project.peat.done = Hero\n' > "$AGENT_BELL_CONF"
-print -r -- "{\"cwd\":\"$SB/peat\",\"hook_event_name\":\"Stop\"}" | "$HOOK" done
+mkdir -p "$SB/myapp"
+print 'project.myapp.done = Hero\n' > "$AGENT_BELL_CONF"
+print -r -- "{\"cwd\":\"$SB/myapp\",\"hook_event_name\":\"Stop\"}" | "$HOOK" done
 sleep 0.3
 assert_contains "$(cat $SB/played.txt)" "Hero.aiff" "hook picks the project sound from stdin cwd"
 
 sandbox; fake_player
 mkdir -p "$SB/elsewhere"
-print 'project.peat.done = Hero\n' > "$AGENT_BELL_CONF"
+print 'project.myapp.done = Hero\n' > "$AGENT_BELL_CONF"
 print -r -- "{\"cwd\":\"$SB/elsewhere\"}" | "$HOOK" done
 sleep 0.3
 assert_contains "$(cat $SB/played.txt)" "Glass.aiff" "a different project falls back"
@@ -783,8 +783,8 @@ assert_eq "$(grep -c '^done' $AGENT_BELL_CONF)" "1" "set replaces rather than ap
 assert_contains "$(cat $AGENT_BELL_CONF)" "done = Funk" "set updates the value"
 
 sandbox
-"$BELL" set done Hero --project peat >/dev/null
-assert_contains "$(cat $AGENT_BELL_CONF)" "project.peat.done = Hero" "set --project scopes the key"
+"$BELL" set done Hero --project myapp >/dev/null
+assert_contains "$(cat $AGENT_BELL_CONF)" "project.myapp.done = Hero" "set --project scopes the key"
 
 sandbox
 err=$("$BELL" set bogus Hero 2>&1); status=$?
@@ -798,9 +798,9 @@ assert_contains "$(cat $AGENT_BELL_CONF)" "log = off" "log off writes the key"
 assert_contains "$(cat $AGENT_BELL_CONF)" "log = on" "log on writes the key"
 
 sandbox
-printf '2026-08-01T10:00:00Z\tdone\tpeat\t/x/peat\n' > "$AGENT_BELL_LOG"
+printf '2026-08-01T10:00:00Z\tdone\tmyapp\t/x/myapp\n' > "$AGENT_BELL_LOG"
 out=$("$BELL" log --since 999d)
-assert_contains "$out" "peat" "log prints history"
+assert_contains "$out" "myapp" "log prints history"
 "$BELL" log clear >/dev/null
 assert_eq "$(wc -c < $AGENT_BELL_LOG | tr -d ' ')" "0" "log clear empties the file"
 ```
@@ -917,11 +917,11 @@ scan && git add bin/agent-bell test/run.sh && git commit -m "feat: sounds, set, 
 print "status"
 
 sandbox
-printf '%s\tdone\tpeat\t/x/peat\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$AGENT_BELL_LOG"
-printf '%s\tdone\tpeat\t/x/peat\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$AGENT_BELL_LOG"
+printf '%s\tdone\tmyapp\t/x/myapp\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$AGENT_BELL_LOG"
+printf '%s\tdone\tmyapp\t/x/myapp\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$AGENT_BELL_LOG"
 out=$("$BELL" status "$SB/.claude")
 assert_contains "$out" "last 24h" "status shows the rings section"
-assert_contains "$out" "peat" "status names the project"
+assert_contains "$out" "myapp" "status names the project"
 assert_contains "$out" "2" "status counts the rings"
 
 sandbox
@@ -1012,13 +1012,13 @@ scan && git add bin/agent-bell test/run.sh && git commit -m "feat: status shows 
 print "report"
 
 sandbox
-printf '%s\tdone\tpeat\t/x/peat\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$AGENT_BELL_LOG"
+printf '%s\tdone\tmyapp\t/x/myapp\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$AGENT_BELL_LOG"
 printf '%s\tneeds-you\tagent-bell-oss\t/x/ab\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$AGENT_BELL_LOG"
 "$BELL" report --no-open >/dev/null
 rep="$SB/.agent-bell-report.html"
 [[ -f "$rep" ]] && ok "report writes the file" || nope "report writes the file"
 body="$(cat $rep)"
-assert_contains "$body" "peat" "report names projects"
+assert_contains "$body" "myapp" "report names projects"
 assert_contains "$body" "agent-bell-oss" "report names all projects"
 [[ "$body" == *"http://"* || "$body" == *"https://"* ]] \
   && nope "report is self-contained" || ok "report is self-contained"

@@ -81,7 +81,7 @@ agent-bell status  ~/.claude ~/.claude-alt
 | `agent-bell status` | State, hook path, both sounds, and **whether the wiring is actually there** in each config dir |
 | `agent-bell test` | Play both sounds (ignores the mute, on purpose) |
 | `agent-bell sounds` | List and preview every sound your Mac ships with |
-| `agent-bell set done Hero` | Pick a sound. `--project peat` scopes it to one repo |
+| `agent-bell set done Hero` | Pick a sound. `--project myapp` scopes it to one repo |
 | `agent-bell log` | Every time the bell has rung, and where |
 | `agent-bell report` | An HTML summary of that log |
 | `agent-bell uninstall` | Remove the hooks again |
@@ -128,7 +128,7 @@ volume    = 0.4
 log       = on
 
 # A different bell per repo, so you know which one finished
-project.peat.done           = Hero
+project.myapp.done           = Hero
 project.agent-bell-oss.done = Submarine
 
 # Stay quiet where another tool already rings its own notification
@@ -162,7 +162,7 @@ agent time actually goes.
 
 | Command | What it does |
 |---|---|
-| `agent-bell log` | Rings in the last 24h. `--since 7d`, `--repo peat` |
+| `agent-bell log` | Rings in the last 24h. `--since 7d`, `--repo myapp` |
 | `agent-bell report` | Opens an HTML summary — by project, day, event, hour |
 | `agent-bell log off` | Stop logging |
 | `agent-bell log clear` | Empty it |

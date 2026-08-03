@@ -109,9 +109,9 @@ fi
 print "per-project sounds"
 
 sandbox
-print 'done = Glass\nproject.peat.done = Hero' > "$AGENT_BELL_CONF"
+print 'done = Glass\nproject.myapp.done = Hero' > "$AGENT_BELL_CONF"
 ab_load_conf
-assert_eq "$(ab_sound done peat)" "/System/Library/Sounds/Hero.aiff" "a project override wins"
+assert_eq "$(ab_sound done myapp)" "/System/Library/Sounds/Hero.aiff" "a project override wins"
 assert_eq "$(ab_sound done other)" "/System/Library/Sounds/Glass.aiff" "other projects use the global sound"
 assert_eq "$(ab_sound done)" "/System/Library/Sounds/Glass.aiff" "no project means the global sound"
 
@@ -176,14 +176,14 @@ assert_status "$st" "0" "a missing lib still exits 0"
 assert_contains "$(played)" "Glass.aiff" "a missing lib falls back to the default sound"
 
 sandbox; fake_player
-mkdir -p "$SB/peat"
-print 'project.peat.done = Hero' > "$AGENT_BELL_CONF"
-print -r -- "{\"session_id\":\"x\",\"cwd\":\"$SB/peat\",\"hook_event_name\":\"Stop\"}" | "$HOOK" done
+mkdir -p "$SB/myapp"
+print 'project.myapp.done = Hero' > "$AGENT_BELL_CONF"
+print -r -- "{\"session_id\":\"x\",\"cwd\":\"$SB/myapp\",\"hook_event_name\":\"Stop\"}" | "$HOOK" done
 assert_contains "$(played)" "Hero.aiff" "the hook reads cwd from stdin and picks the project sound"
 
 sandbox; fake_player
 mkdir -p "$SB/elsewhere"
-print 'project.peat.done = Hero' > "$AGENT_BELL_CONF"
+print 'project.myapp.done = Hero' > "$AGENT_BELL_CONF"
 print -r -- "{\"cwd\":\"$SB/elsewhere\"}" | "$HOOK" done
 assert_contains "$(played)" "Glass.aiff" "a different project falls back to the global sound"
 
@@ -244,10 +244,10 @@ sandbox
 assert_contains "$(cat $AGENT_BELL_CONF)" "needs_you = Tink" "set maps needs-you to the config key"
 
 sandbox
-"$BELL" set done Hero --project peat >/dev/null
-assert_contains "$(cat $AGENT_BELL_CONF)" "project.peat.done = Hero" "set --project scopes the key"
+"$BELL" set done Hero --project myapp >/dev/null
+assert_contains "$(cat $AGENT_BELL_CONF)" "project.myapp.done = Hero" "set --project scopes the key"
 "$BELL" set done Funk >/dev/null
-assert_contains "$(cat $AGENT_BELL_CONF)" "project.peat.done = Hero" "a global set leaves project keys alone"
+assert_contains "$(cat $AGENT_BELL_CONF)" "project.myapp.done = Hero" "a global set leaves project keys alone"
 
 sandbox
 err=$("$BELL" set bogus Hero 2>&1); st=$?
@@ -262,10 +262,10 @@ assert_contains "$(cat $AGENT_BELL_CONF)" "log = on" "log on writes the key"
 assert_eq "$(grep -c '^log' $AGENT_BELL_CONF)" "1" "log on replaces log off"
 
 sandbox
-printf '%s\tdone\tpeat\t/x/peat\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$AGENT_BELL_LOG"
+printf '%s\tdone\tmyapp\t/x/myapp\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$AGENT_BELL_LOG"
 printf '2020-01-01T00:00:00Z\tdone\tancient\t/x/old\n' >> "$AGENT_BELL_LOG"
 out=$("$BELL" log)
-assert_contains "$out" "peat" "log prints recent history"
+assert_contains "$out" "myapp" "log prints recent history"
 if [[ "$out" == *"ancient"* ]]; then
   nope "log respects the default 24h window"
 else
@@ -273,7 +273,7 @@ else
 fi
 out=$("$BELL" log --since 9999d)
 assert_contains "$out" "ancient" "log --since widens the window"
-out=$("$BELL" log --since 9999d --repo peat)
+out=$("$BELL" log --since 9999d --repo myapp)
 if [[ "$out" == *"ancient"* ]]; then
   nope "log --repo filters"
 else
@@ -285,11 +285,11 @@ assert_eq "$(wc -c < $AGENT_BELL_LOG | tr -d ' ')" "0" "log clear empties the fi
 print "status"
 
 sandbox
-printf '%s\tdone\tpeat\t/x/peat\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$AGENT_BELL_LOG"
-printf '%s\tdone\tpeat\t/x/peat\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$AGENT_BELL_LOG"
+printf '%s\tdone\tmyapp\t/x/myapp\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$AGENT_BELL_LOG"
+printf '%s\tdone\tmyapp\t/x/myapp\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$AGENT_BELL_LOG"
 out=$("$BELL" status "$SB/.claude")
 assert_contains "$out" "last 24h" "status shows the rings section"
-assert_contains "$out" "peat" "status names the project"
+assert_contains "$out" "myapp" "status names the project"
 assert_contains "$out" "2 rings" "status counts the rings"
 
 sandbox
@@ -323,7 +323,7 @@ fi
 print "report"
 
 sandbox
-printf '%s\tdone\tpeat\t/x/peat\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$AGENT_BELL_LOG"
+printf '%s\tdone\tmyapp\t/x/myapp\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$AGENT_BELL_LOG"
 printf '%s\tneeds-you\tagent-bell-oss\t/x/ab\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$AGENT_BELL_LOG"
 "$BELL" report --no-open >/dev/null
 if [[ -f "$AGENT_BELL_REPORT" ]]; then
@@ -332,7 +332,7 @@ else
   nope "report writes the file"
 fi
 body="$(cat $AGENT_BELL_REPORT 2>/dev/null)"
-assert_contains "$body" "peat" "report names projects"
+assert_contains "$body" "myapp" "report names projects"
 assert_contains "$body" "agent-bell-oss" "report names every project"
 assert_contains "$body" "2 rings" "report counts the rings"
 if [[ "$body" == *"http://"* || "$body" == *"https://"* ]]; then

@@ -166,7 +166,7 @@ PY
     done
     print ""
     print "  agent-bell set done Hero          # pick one"
-    print "  agent-bell set done Hero --project peat   # just for one repo"
+    print "  agent-bell set done Hero --project myapp   # just for one repo"
     ;;
 
   set)

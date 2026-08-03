@@ -96,7 +96,7 @@ volume    = 0.4
 log       = on
 silence_when_env = CMUX_SURFACE_ID
 
-project.peat.done           = Hero
+project.myapp.done           = Hero
 project.agent-bell-oss.done = Submarine
 ```
 
@@ -213,7 +213,7 @@ and argument shape.
   log         : ~/.agent-bell.log  (on, 412 lines)
   last 24h    : 14 rings
       agent-bell-oss   9   last 2m ago
-      peat             5   last 1h ago
+      myapp             5   last 1h ago
 ```
 
 ### 6.2 status — double-install warning
