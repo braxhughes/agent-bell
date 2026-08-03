@@ -104,11 +104,22 @@ Green CI proves the suite passes once. Only volume proves it passes.
 
 **Still open**
 
-1. **Set the GitHub social preview image** — operator action, one upload. `docs/preview.svg` is
+1. ~~**Set the GitHub social preview image** — operator action, one upload. `docs/preview.svg` is
    committed, but the repo's Open Graph image was never actually set (`usesCustomOpenGraphImage`
    is `false`, so link cards fall back to GitHub's generic one). It is Settings → General →
    Social preview in the web UI, which is why no agent has done it. This is the remainder of
-   Discovery Card 2's **PARTIAL** grade.
+   Discovery Card 2's **PARTIAL** grade.~~ **Done 2026-08-02** — uploaded by the operator and
+   verified: `usesCustomOpenGraphImage` is now `true` and the card serves from
+   `repository-images.githubusercontent.com`. That closes agent-bell's share of Discovery
+   Card 2; `agent-os-template` and `claude-statusline` are both still `false`.
+
+   **If it ever needs regenerating:** GitHub takes PNG/JPG, not SVG, so `docs/preview.svg` has
+   to be rastered first — at 1280×640, or 2560×1280 for retina (both well under the 1 MB cap).
+   Nothing on this machine renders it correctly out of the box: there is no `rsvg-convert`,
+   `inkscape`, or ImageMagick, and `qlmanage -t` pads the output to a square and clips the right
+   edge. What worked was a throwaway Swift tool that loads the SVG in a `WKWebView` sized to the
+   target and snapshots it — which is also the only way the `-apple-system` headings render in
+   the font they were designed for.
 
 **Next concrete step:** no code is blocked. The open question is the **menu bar app go/no-go on
 2026-08-15** — decided by whether `agent-bell report` sees repeat use between now and then. Two
