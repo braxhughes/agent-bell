@@ -4,7 +4,7 @@
 you, a *glass* chime when it finishes. So you can walk away from long jobs and let
 the Mac call you back.
 
-![agent-bell status output showing hook wiring across two Claude config directories](docs/preview.svg)
+![Terminal demo: agent-bell status shows the hook wiring and today's ring count, agent-bell off mutes it, status confirms the mute, agent-bell on restores it](docs/demo.gif)
 
 **Commands:**
 
